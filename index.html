@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sous la forêt : cherchez les ruines près de chez vous</title>
+<meta name="description" content="Tapez votre commune. Un laser traverse la forêt voisine, et les formes enfouies apparaissent : camps, enclos, tertres, répertoriés ou non.">
+<meta property="og:title" content="Qu’y a-t-il sous votre forêt ?">
+<meta property="og:description" content="Un laser traverse la forêt voisine de chez vous et relève ce que le sol cache.">
+<meta name="theme-color" content="#070b0e">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23070b0e'/><circle cx='16' cy='16' r='9' fill='none' stroke='%23ff9a3c' stroke-width='3'/></svg>">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="vendor/douar-0.9.2.js">
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/config.js">
+<link rel="modulepreload" href="js/enquete.js">
+<link rel="modulepreload" href="js/epoques.js">
+<link rel="modulepreload" href="js/film.js">
+<link rel="modulepreload" href="js/france.js">
+<link rel="modulepreload" href="js/moteur.js">
+<link rel="modulepreload" href="js/shaders.js">
+<link rel="modulepreload" href="js/sites.js">
+<link rel="modulepreload" href="js/sol.js">
+<link rel="modulepreload" href="js/son.js">
+</head>
+<body class="intro">
+<div id="carte"></div>
+<div id="pied" aria-hidden="true"></div>
+<div id="reperes" aria-hidden="true"></div>
+<div id="noir"></div>
+
+<section id="accueil">
+  <h1>Qu’y a-t-il sous votre forêt ?</h1>
+  <p>Un laser d’avion a lu le sol de France à travers les arbres. Donnez une commune : on sonde la forêt d’à côté, et on relève ce qui n’a pas l’air naturel.</p>
+  <form id="chercher" role="search">
+    <div class="champ">
+      <input id="lieu" type="search" placeholder="Votre commune" autocomplete="off" aria-label="Votre commune" aria-controls="suggestions">
+      <ul id="suggestions" hidden></ul>
+    </div>
+    <button class="grand" id="lancer" disabled>Sonder</button>
+  </form>
+  <div class="ou-bien">
+    <button id="autour-moi">Autour de moi</button>
+    <button id="entrer" disabled>Voir d’abord une ville rasée</button>
+  </div>
+  <p id="accueil-etat" role="status">Le laser se prépare…</p>
+</section>
+
+<header>
+  <button id="marque">Sous la forêt</button>
+  <nav aria-label="Menu">
+    <button id="nouvelle">Sonder ailleurs</button>
+    <button id="ouvrir-france">Vestiges connus</button>
+    <button id="ouvrir-carnet">Carnet <span id="carnet-compte"></span></button>
+  </nav>
+</header>
+
+<section id="resultats" class="panneau cachee" aria-live="polite">
+  <p class="ou"><span id="r-lieu"></span></p>
+  <h2 id="r-titre"></h2>
+  <p id="r-texte"></p>
+  <ol id="r-pistes"></ol>
+  <p id="r-note" class="source"></p>
+  <button id="suivante" class="second">Sonder la forêt suivante</button>
+</section>
+
+<article id="fiche" class="panneau cachee" aria-live="polite">
+  <button id="retour" hidden>← Les formes trouvées</button>
+  <p class="ou"><span id="f-lieu"></span><span id="f-epoque"></span></p>
+  <h2 id="f-titre"></h2>
+  <p id="f-texte"></p>
+  <dl id="f-chiffres"></dl>
+  <ul id="f-preuves"></ul>
+  <p id="f-murs" class="source" hidden>Le tracé est mesuré. La hauteur des murs est imaginée.</p>
+  <div class="boutons">
+    <button id="filmer" class="second">Filmer</button>
+    <button id="garder" class="second">Garder</button>
+    <button id="partager" class="second">Copier le lien</button>
+  </div>
+  <p class="source" id="f-pied">Source : <a id="f-source" target="_blank" rel="noopener"></a></p>
+  <p class="source" id="f-alerte" hidden>Une forme n’est pas une preuve. On ne fouille pas : on la signale au <a href="https://www.culture.gouv.fr/regions/drac-grand-est/services/patrimoine/archeo/les-decouvertes-archeologiques-fortuites" target="_blank" rel="noopener">service régional de l’archéologie</a>.</p>
+</article>
+
+<button id="reglages" aria-expanded="false" aria-controls="instruments">Réglages</button>
+<aside id="instruments" aria-label="Réglages">
+  <div class="cadran">
+    <svg id="soleil" viewBox="-60 -60 120 120" role="slider" tabindex="0" aria-label="Direction du soleil" aria-valuemin="0" aria-valuemax="359" aria-valuenow="315">
+      <circle r="44" class="piste"/><g id="soleil-graduations"></g>
+      <path id="soleil-rayon" class="rayon"/><circle id="soleil-astre" r="7" class="astre"/>
+    </svg>
+    <label class="case"><input type="checkbox" id="tourne-soleil" checked> Le soleil tourne</label>
+  </div>
+  <label>Relief <output id="relief-valeur">× 1,7</output><input type="range" id="relief" min="1" max="4" step="0.1"></label>
+  <label>Forêt levée <output id="leve-valeur">0 %</output><input type="range" id="leve" min="0" max="100" step="0.5" value="0"></label>
+  <label class="case"><input type="checkbox" id="rayonsx"> Rayons X <kbd>X</kbd></label>
+  <label class="case"><input type="checkbox" id="lampe"> Lampe au curseur <kbd>L</kbd></label>
+  <label class="case"><input type="checkbox" id="ronde" checked> La caméra tourne <kbd>R</kbd></label>
+  <label class="case"><input type="checkbox" id="son" checked> Son <kbd>S</kbd></label>
+</aside>
+
+<div id="action">
+  <p id="etat" role="status"></p>
+  <div class="barre">
+    <button id="foret" class="grand">Arracher la forêt <kbd>Espace</kbd></button>
+    <button id="murs" class="sombre" aria-pressed="false" hidden>Redresser les murs</button>
+    <div id="epoques" class="sombre" role="group" aria-label="Époque">
+      <button data-epoque="" aria-pressed="true">Sol nu</button><button data-epoque="1950" aria-pressed="false">1950</button><button data-epoque="1850" aria-pressed="false">1850</button><button data-epoque="1750" aria-pressed="false">1750</button>
+    </div>
+  </div>
+</div>
+
+<nav id="sites" aria-label="Sites célèbres"></nav>
+
+<footer>Données IGN : LiDAR HD, RGE ALTI, BD ORTHO, BD TOPO, CoSIA. Licence Ouverte Etalab 2.0. Wikidata. Carte 3D : Douar (ParcelX). Fouiller ou utiliser un détecteur de métaux demande une autorisation.</footer>
+
+<dialog id="france">
+  <div class="entete">
+    <h2>Les vestiges recensés par l’IGN</h2>
+    <button class="fermer">Fermer</button>
+  </div>
+  <div class="france-corps">
+    <canvas id="france-carte"></canvas>
+    <div class="france-liste">
+      <input id="france-recherche" type="search" placeholder="Oppidum, motte, camp…" autocomplete="off" aria-label="Chercher un vestige ou un lieu">
+      <p id="france-compte"></p>
+      <ul id="france-resultats"></ul>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="carnet" class="petit">
+  <div class="entete"><h2>Votre carnet</h2><button class="fermer">Fermer</button></div>
+  <ul id="carnet-liste"></ul>
+</dialog>
+
+<dialog id="film" class="petit">
+  <div class="entete"><h2>Votre clip</h2><button class="fermer">Fermer</button></div>
+  <video id="film-video" controls loop playsinline muted></video>
+  <div class="boutons"><a id="film-lien" class="grand">Enregistrer la vidéo</a><button id="film-partage" class="second" hidden>Partager</button></div>
+</dialog>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
